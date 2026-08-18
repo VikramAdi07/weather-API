@@ -1,0 +1,256 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <style>
+        /* CSS Styles */
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-color);
+        }
+
+        .weather-container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            width: 350px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 24px;
+            color: var(--primary-color);
+        }
+
+        .search-box {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px 0 0 5px;
+            outline: none;
+            font-size: 16px;
+        }
+
+        .search-box button {
+            padding: 10px 15px;
+            border: none;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 0 5px 5px 0;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .search-box button:hover {
+            background-color: #357abd;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 14px;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+        .weather-result {
+            display: none; /* Hidden by default until data is fetched */
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .location-name {
+            font-size: 22px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .date-time {
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .weather-icon {
+            width: 80px;
+            height: 80px;
+        }
+
+        .temperature {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .condition {
+            font-size: 18px;
+            text-transform: capitalize;
+            margin-bottom: 20px;
+        }
+
+        .details {
+            display: flex;
+            justify-content: space-around;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            font-size: 14px;
+        }
+
+        .detail-item span {
+            font-weight: bold;
+            font-size: 16px;
+            color: var(--primary-color);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="weather-container">
+        <h1>Weather Finder</h1>
+        
+        <div class="search-box">
+            <input type="text" id="city-input" placeholder="Enter city name..." autocomplete="off">
+            <button id="search-btn">Search</button>
+        </div>
+
+        <div id="error-msg" class="error-message">City not found. Please try again.</div>
+
+        <div id="weather-result" class="weather-result">
+            <div class="location-name" id="location-name">London, UK</div>
+            <div class="date-time" id="date-time">2026-08-18 12:00</div>
+            
+            <img src="" alt="Weather Icon" id="weather-icon" class="weather-icon">
+            <div class="temperature"><span id="temp">20</span>°C</div>
+            <div class="condition" id="condition">Partly Cloudy</div>
+
+            <div class="details">
+                <div class="detail-item">
+                    Humidity
+                    <span id="humidity">65%</span>
+                </div>
+                <div class="detail-item">
+                    Wind
+                    <span id="wind">15 kph</span>
+                </div>
+                <div class="detail-item">
+                    AQI
+                    <span id="aqi">Good</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript Logic
+        const apiKey = '0ed683152c31438f9c4120717261808';
+        const searchBtn = document.getElementById('search-btn');
+        const cityInput = document.getElementById('city-input');
+        const weatherResult = document.getElementById('weather-result');
+        const errorMsg = document.getElementById('error-msg');
+
+        // Execute search on button click
+        searchBtn.addEventListener('click', () => {
+            const city = cityInput.value.trim();
+            if (city) {
+                fetchWeather(city);
+            }
+        });
+
+        // Execute search on pressing Enter key
+        cityInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const city = cityInput.value.trim();
+                if (city) {
+                    fetchWeather(city);
+                }
+            }
+        });
+
+        async function fetchWeather(city) {
+            // Using HTTPS to avoid mixed-content issues in the browser
+            const url = `https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${city}&aqi=yes`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.error) {
+                    // Show error and hide previous results if city is invalid
+                    errorMsg.style.display = 'block';
+                    weatherResult.style.display = 'none';
+                } else {
+                    // Hide error and show results
+                    errorMsg.style.display = 'none';
+                    updateDOM(data);
+                }
+            } catch (error) {
+                console.error("Error fetching weather data:", error);
+                errorMsg.innerText = "Network error. Please try again.";
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        function updateDOM(data) {
+            // Update Location and Time
+            document.getElementById('location-name').innerText = `${data.location.name}, ${data.location.country}`;
+            document.getElementById('date-time').innerText = data.location.localtime;
+
+            // Update Weather specifics
+            // The API returns a URL starting with '//', so we prepend 'https:'
+            document.getElementById('weather-icon').src = `https:${data.current.condition.icon}`;
+            document.getElementById('temp').innerText = data.current.temp_c;
+            document.getElementById('condition').innerText = data.current.condition.text;
+            
+            // Update Details
+            document.getElementById('humidity').innerText = `${data.current.humidity}%`;
+            document.getElementById('wind').innerText = `${data.current.wind_kph} kph`;
+
+            // Calculate and show basic Air Quality Index (AQI) based on US EPA index (1-6 scale)
+            const aqiIndex = data.current.air_quality['us-epa-index'];
+            let aqiText = "Unknown";
+            if (aqiIndex === 1) aqiText = "Good";
+            else if (aqiIndex === 2) aqiText = "Moderate";
+            else if (aqiIndex === 3) aqiText = "Unhealthy (Sensitive)";
+            else if (aqiIndex === 4) aqiText = "Unhealthy";
+            else if (aqiIndex === 5) aqiText = "Very Unhealthy";
+            else if (aqiIndex === 6) aqiText = "Hazardous";
+            
+            document.getElementById('aqi').innerText = aqiText;
+
+            // Display the weather card
+            weatherResult.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
